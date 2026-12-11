@@ -77,7 +77,7 @@ Copyright © 2026 [EdithMay](https://github.com/EdithMay). All rights reserved.
 同组题目可共享一份材料；跨页材料通过多个内容块按顺序展示。遇到漏题或识别不准确时，可手动新增题目、材料并重新框选。
 
 ![公共材料在机考中的展示预览](docs/images/shared-material-preview.png)
-![没解析到公共材料解决方案]([docs/images/downlode.png](https://github.com/EdithMay/yuekao-studio/blob/main/docs/images/download.png))
+![没解析到公共材料解决方案](https://github.com/EdithMay/yuekao-studio/blob/main/docs/images/download.png)
 
 <details>
 <summary>查看新增题目与材料入口</summary>
