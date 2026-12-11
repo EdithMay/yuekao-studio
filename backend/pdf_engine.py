@@ -124,6 +124,7 @@ def read_document(path, filename):
                     ],
                     capture_output=True,
                     timeout=240,
+                    creationflags=subprocess.CREATE_NO_WINDOW,
                 )
                 if completed.returncode:
                     raise RuntimeError("Windows 中文 OCR 不可用")

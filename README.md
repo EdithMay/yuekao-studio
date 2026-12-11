@@ -87,7 +87,15 @@ Copyright © 2026 [EdithMay](https://github.com/EdithMay). All rights reserved.
 
 ## 快速开始
 
-### 环境要求
+### Windows 安装版
+
+普通使用者可使用 **`YuekaoStudio-0.1.0-windows-x64-setup.exe`**，按向导安装后从桌面启动，无需安装 Python 或 Node.js。支持 Windows 10（1809 及以上）/ Windows 11 x64；缺少 WebView2 时安装向导会联网安装该运行时。
+
+安装版使用独立桌面窗口，关闭窗口时同时停止本地服务。个人数据保存在 `%LOCALAPPDATA%\EdithMay\YuekaoStudio\data`，更新和卸载保留数据，发行包不内置试卷及个人记录。
+
+也可下载完整 ZIP 便携包后解压启动。安装、迁移、构建与 GitHub Release 发布方法见 [Windows 桌面版说明](docs/Windows桌面版.md)。维护者可双击 **`打包Windows.cmd`** 生成安装包。
+
+### 源码运行环境
 
 | 项目 | 要求 |
 | --- | --- |
@@ -99,7 +107,7 @@ Copyright © 2026 [EdithMay](https://github.com/EdithMay). All rights reserved.
 
 首次安装依赖需要网络。系统当前不需要 AI API Key。
 
-### Windows 一键启动
+### Windows 源码版一键启动
 
 1. 下载或克隆项目后，打开项目根目录。
 2. 双击 **`启动系统.cmd`**。
@@ -176,7 +184,7 @@ npm run build --prefix frontend
 - **删除试卷**：在“我的试卷”确认删除后移入回收站，可恢复。
 - **历史记录**：试卷删除后，已开始考试与历史报告使用各自快照保留。
 - **备份**：在“数据与设置”导出数据库、原始 PDF 和裁剪资源。
-- **恢复备份**：关闭服务，保留旧 `data/` 文件夹，再将备份中的 `data/` 复制回项目根目录。
+- **恢复备份**：关闭服务并备份旧目录。源码版复制到项目 `data/`，桌面版复制到 `%LOCALAPPDATA%\EdithMay\YuekaoStudio\data`。
 
 ## 技术实现
 
@@ -188,6 +196,7 @@ npm run build --prefix frontend
 | OCR | Windows.Media.Ocr，扫描件本地中文文字识别 |
 | 数据 | SQLite，保存试卷、考试快照和作答 |
 | 图像与公式 | Pillow、KaTeX，资源处理与公式展示 |
+| Windows 桌面版 | pywebview / WebView2、PyInstaller、Inno Setup，独立窗口与安装包 |
 
 ```text
 .
@@ -195,13 +204,15 @@ npm run build --prefix frontend
 ├── frontend/
 │   ├── src/                 # 页面、组件与样式
 │   └── package-lock.json    # 前端依赖锁定
-├── scripts/                 # 启动、停止与 Windows OCR
+├── desktop/                 # 桌面入口、打包配置与安装向导
+├── scripts/                 # 启动、停止、Windows OCR 与桌面构建
 ├── tests/                   # 核心逻辑测试
 ├── docs/
 │   ├── images/              # README 展示截图
 │   ├── 开发方案.md
 │   ├── 实现与验证记录.md
-│   └── GitHub上传指南.md
+│   ├── GitHub上传指南.md
+│   └── Windows桌面版.md
 ├── data/                    # 本地生成，不提交 Git
 ├── requirements.txt
 ├── COPYRIGHT.md
@@ -232,7 +243,7 @@ npm run dev --prefix frontend
 - PDF 板块与题目识别受原文件版式、文本层和扫描质量影响；不保证任意 PDF 无需校对。
 - OCR 文本用于识别、检索及标注，图形、表格和公式以原文截图核对。
 - AI 结构化解析、AI 申论点评尚未接入；“数据与设置”展示当前识别方式及 AI 状态。
-- 上传 GitHub 是发布项目代码；完整系统仍需运行 Python 后端，不能仅靠 GitHub Pages 运行。
+- Windows 安装版已内置本地后端；源码版按上面的步骤启动。GitHub Pages 只能托管静态页面，不能独立运行本系统。
 
 ## 版权声明
 

@@ -1,0 +1,38 @@
+﻿粤考 Studio · Windows 桌面版
+Copyright (c) 2026 EdithMay. All rights reserved.
+权利人主页：https://github.com/EdithMay
+
+一、安装与启动
+双击 YuekaoStudio-版本号-windows-x64-setup.exe，按向导安装。
+安装到当前 Windows 用户，无需管理员权限；可创建桌面快捷方式。
+支持 Windows 10（1809 及以上）/ Windows 11 的 x64 电脑。
+安装包已包含 Python、后端和前端，不需要安装开发工具。
+如电脑缺少 WebView2，安装向导会调用 Microsoft 官方安装程序，期间需要网络。
+启动后通过“导入试卷”添加自己的 PDF。发行包不内置试卷、答案或个人数据。
+
+二、日常使用
+导入 PDF → 在解析与校对工作台检查内容 → 补充答案 → 发布试卷 → 开始练习。
+系统使用本地服务，窗口关闭后服务随之退出，不向局域网开放。
+文件导入使用系统选择器；导出备份时选择保存位置。
+全真模拟考试关闭窗口后仍按原定截止时间计算，请先结束或保存当前练习。
+扫描 PDF 使用本机 Windows 中文 OCR，需要系统的简体中文 OCR 语言能力。
+未安装中文 OCR 时仍可查看 PDF、手动框选和补录题目。
+
+三、数据与升级
+数据目录：%LOCALAPPDATA%\EdithMay\YuekaoStudio\data
+可通过窗口顶部“应用 → 打开数据文件夹”进入。
+字号等窗口设置位于同级 webview-profile 文件夹；日志位于 logs 文件夹。
+升级时安装新版到相同位置，原试卷和记录保留。卸载也保留这些个人数据。
+建议定期在“数据与设置”中导出本地备份。
+从源码版迁移：关闭两种版本，先备份，再将项目 data 文件夹中的全部内容复制到上述 data 目录，保留文件夹结构。
+从 ZIP 备份恢复：关闭应用并备份旧目录，将 ZIP 内 data 的内容放入上述 data 目录，再启动。
+
+四、便携包
+如使用 portable.zip，先完整解压，再启动其中的 YuekaoStudio.exe。
+请保留同目录的 _internal 文件夹。仅复制一个 exe 无法运行。
+便携包仍使用上述用户数据目录；本机需要已安装 Microsoft Edge WebView2 Runtime。
+
+五、版权与依赖
+原创代码与界面设计归 EdithMay 所有，见同目录 LICENSE 和 COPYRIGHT.md。
+第三方组件保留各自许可证，详见 THIRD_PARTY_NOTICES.md 及 _internal\legal。
+PyMuPDF / MuPDF 的许可为 GNU AGPL v3 或商业许可；本项目原创版权声明不替代第三方许可。

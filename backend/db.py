@@ -6,9 +6,10 @@ import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
+from .runtime import DEFAULT_DATA, RESOURCE_ROOT
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA = Path(os.environ.get("EXAM_DATA_DIR", ROOT / "data")).resolve()
+ROOT = RESOURCE_ROOT
+DATA = Path(os.environ.get("EXAM_DATA_DIR", DEFAULT_DATA)).resolve()
 
 
 def init():

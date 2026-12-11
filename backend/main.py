@@ -739,7 +739,10 @@ def backup():
                         )
             archive.writestr(
                 "恢复说明.txt",
-                "关闭应用，保留旧 data 作为备份，再将本压缩包的 data 文件夹复制到项目根目录。重新启动后将从原 PDF 按需生成页面预览。",
+                "关闭应用并保留旧数据作为备份。将压缩包 data 文件夹中的内容复制到实际数据目录。\n"
+                "Windows 桌面版：%LOCALAPPDATA%\\EdithMay\\YuekaoStudio\\data；也可从桌面窗口的“应用 → 打开数据文件夹”进入。\n"
+                "源码版：项目根目录下的 data 文件夹；设置过 EXAM_DATA_DIR 时使用该自定义目录。\n"
+                "重新启动后将从原 PDF 按需生成页面预览。",
             )
     stream.seek(0)
     return StreamingResponse(
