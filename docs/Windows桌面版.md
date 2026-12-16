@@ -4,7 +4,7 @@ Copyright © 2026 EdithMay. All rights reserved.
 
 ## 给使用者
 
-获取 `YuekaoStudio-0.1.2-windows-x64-setup.exe`，双击并按向导安装，然后从桌面或开始菜单打开 **粤考 Studio**。支持 Windows 10（1809 及以上）与 Windows 11 的 x64 电脑。
+获取 `YuekaoStudio-0.1.3-windows-x64-setup.exe`，双击并按向导安装，然后从桌面或开始菜单打开 **粤考 Studio**。支持 Windows 10（1809 及以上）与 Windows 11 的 x64 电脑。
 
 安装包内含前端、Python 运行时和后端依赖，使用者不需要安装 Python、Node.js 或 Git。安装到当前用户目录，无需管理员权限。缺少 Microsoft Edge WebView2 Runtime 时，向导会调用包内的 Microsoft 官方引导程序联网安装；已有该运行时的电脑不需要这一步。
 
@@ -29,7 +29,7 @@ Copyright © 2026 EdithMay. All rights reserved.
 
 ### 便携包
 
-也可使用 `YuekaoStudio-0.1.2-windows-x64-portable.zip`，完整解压后启动 `YuekaoStudio/YuekaoStudio.exe`。同目录的 `_internal/` 必须保留，不能只复制其中一个 exe。便携包使用相同的用户数据目录，电脑须已有 WebView2 Runtime。
+也可使用 `YuekaoStudio-0.1.3-windows-x64-portable.zip`，完整解压后启动 `YuekaoStudio/YuekaoStudio.exe`。同目录的 `_internal/` 必须保留，不能只复制其中一个 exe。便携包使用相同的用户数据目录，电脑须已有 WebView2 Runtime。
 
 当前构建未使用代码签名证书；Windows 可能显示未知发布者。文件属性中的产品名、公司名和版权均为粤考 Studio / EdithMay；这与操作系统验证发布者使用的数字签名属于不同信息。
 
@@ -58,8 +58,8 @@ Copyright © 2026 EdithMay. All rights reserved.
 
 ```text
 release/
-├── YuekaoStudio-0.1.2-windows-x64-setup.exe
-├── YuekaoStudio-0.1.2-windows-x64-portable.zip
+├── YuekaoStudio-0.1.3-windows-x64-setup.exe
+├── YuekaoStudio-0.1.3-windows-x64-portable.zip
 ├── SHA256SUMS.txt
 └── YuekaoStudio/
     ├── YuekaoStudio.exe

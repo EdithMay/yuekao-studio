@@ -215,7 +215,7 @@ def main():
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
         window = webview.create_window(
             APP_NAME,
-            url,
+            f"{url}/?v={app.version}",
             width=1440,
             height=960,
             min_size=(1024, 700),
@@ -248,7 +248,7 @@ def main():
                 def verify_ui():
                     try:
                         result = window.evaluate_js(
-                            "JSON.stringify({title: document.title, text: document.body.innerText, ready: document.readyState})"
+                            "JSON.stringify({title: document.title, text: document.body.innerText, ready: document.readyState, url: location.href})"
                         )
                         rendered = json.loads(result)
                         if rendered.get(

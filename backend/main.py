@@ -37,7 +37,7 @@ async def lifespan(_app):
 
 app = FastAPI(
     title="粤考 · 本地机考系统",
-    version="0.1.2",
+    version="0.1.3",
     description=f"{OWNERSHIP_STATEMENT}\n\n{COPYRIGHT}",
     contact={"name": OWNER, "url": HOMEPAGE_URL},
     license_info={"name": LICENSE},
@@ -844,6 +844,15 @@ def backup():
     )
 
 
+class FrontendFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        # Revalidate the entry page so it always references the current build's assets.
+        if path == "." or path.endswith(".html"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 dist = db.ROOT / "frontend/dist"
 if dist.exists():
-    app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+    app.mount("/", FrontendFiles(directory=dist, html=True), name="frontend")

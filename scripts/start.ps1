@@ -7,6 +7,7 @@ $dataDirectory=Join-Path $projectRoot 'data'
 New-Item -ItemType Directory -Path $dataDirectory -Force | Out-Null
 $baseUrl="http://127.0.0.1:$Port"
 $expectedVersion=(Get-Content -LiteralPath (Join-Path $projectRoot 'frontend\package.json') -Raw | ConvertFrom-Json).version
+$browserUrl="$baseUrl/?v=$expectedVersion"
 $buildVersionPath=Join-Path $projectRoot 'frontend\dist\build-version.txt'
 $builtVersion=if(Test-Path -LiteralPath $buildVersionPath){(Get-Content -LiteralPath $buildVersionPath -Raw).Trim()}
 $needsBuild=$Rebuild -or $builtVersion -ne $expectedVersion -or -not (Test-Path -LiteralPath (Join-Path $projectRoot 'frontend\dist\index.html'))
@@ -29,7 +30,7 @@ if($needsBuild) {
 if($health.status -eq 'ok') {
     if($health.version -eq $expectedVersion) {
         Write-Host "Yuekao $expectedVersion is ready: $baseUrl" -ForegroundColor Green
-        if(-not $NoBrowser){Start-Process $baseUrl}
+        if(-not $NoBrowser){Start-Process $browserUrl}
         exit 0
     }
     Write-Host "Restarting Yuekao from $($health.version) to $expectedVersion..."
@@ -62,4 +63,4 @@ for($attemptNumber=0;$attemptNumber -lt 40;$attemptNumber++) {
 if(-not $ready){throw 'Server startup failed. Read data/server-error.log for details.'}
 Write-Host "Ready: $baseUrl" -ForegroundColor Green
 Write-Host 'The server runs in the background. Use stop.ps1 to stop it.'
-if(-not $NoBrowser){Start-Process $baseUrl}
+if(-not $NoBrowser){Start-Process $browserUrl}

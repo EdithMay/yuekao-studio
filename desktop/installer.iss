@@ -1,6 +1,6 @@
 ﻿; Copyright (c) 2026 EdithMay. All rights reserved.
 #ifndef AppVersion
-  #define AppVersion "0.1.2"
+  #define AppVersion "0.1.3"
 #endif
 #define RepoRoot SourcePath + ".."
 
