@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 from . import db, service as svc, pdf_engine as pdf
+from .sections import delete_section, rename_section, resolve_question_section
 from .ownership import (
     OWNER,
     COPYRIGHT,
@@ -36,7 +37,7 @@ async def lifespan(_app):
 
 app = FastAPI(
     title="粤考 · 本地机考系统",
-    version="0.1.0",
+    version="0.1.2",
     description=f"{OWNERSHIP_STATEMENT}\n\n{COPYRIGHT}",
     contact={"name": OWNER, "url": HOMEPAGE_URL},
     license_info={"name": LICENSE},
@@ -102,6 +103,19 @@ class SubjectPatch(BaseModel):
     duration_seconds: int = Field(ge=60, le=86400)
 
 
+class SectionName(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def clean_name(cls, value):
+        return " ".join(value.split()) if isinstance(value, str) else value
+
+
+class SectionRemoval(BaseModel):
+    target_section_id: str | None = Field(max_length=100)
+
+
 class CropRequest(BaseModel):
     page: int = Field(ge=1)
     bbox: tuple[float, float, float, float]
@@ -144,6 +158,15 @@ def find_subject(paper, subject_id):
     return subject
 
 
+def find_section(subject, section_id):
+    section = next(
+        (s for s in subject.get("sections", []) if s["id"] == section_id), None
+    )
+    if section is None:
+        raise HTTPException(404, "当前科目中找不到此板块")
+    return section
+
+
 def touch(paper):
     paper["version"] += 1
     paper["status"] = "draft"
@@ -152,14 +175,14 @@ def touch(paper):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.1.0"}
+    return {"status": "ok", "version": app.version}
 
 
 @app.get("/api/about")
 def about():
     return {
         "name": "粤考 Studio",
-        "version": "0.1.0",
+        "version": app.version,
         "owner": OWNER,
         "copyright": COPYRIGHT,
         "ownership_statement": OWNERSHIP_STATEMENT,
@@ -262,7 +285,8 @@ def upsert_question(identifier: str, subject_id: str, question_id: str, body: Qu
         subject = find_subject(paper, subject_id)
         q = body.model_dump()
         q["id"] = question_id
-        from .sections import resolve_question_section
+        if "section_id" not in body.model_fields_set:
+            q.pop("section_id", None)
 
         try:
             document = (
@@ -295,6 +319,72 @@ def upsert_question(identifier: str, subject_id: str, question_id: str, body: Qu
         subject["questions"].sort(key=lambda x: x["number"])
         db.put(conn, "papers", touch(paper))
     return q
+
+
+@app.post("/api/papers/{identifier}/subjects/{subject_id}/sections", status_code=201)
+def add_section(identifier: str, subject_id: str, body: SectionName):
+    with db.connect(write=True) as conn:
+        paper = svc.require(conn, "papers", identifier)
+        subject = find_subject(paper, subject_id)
+        sections = subject.setdefault("sections", [])
+        section = {
+            "id": svc.uid("section"),
+            "name": body.name,
+            "label": body.name,
+            "level": 1,
+            "parent_id": None,
+            "source": None,
+            "style": "manual",
+            "subject_kind": subject["kind"],
+        }
+        try:
+            rename_section(sections, section, body.name)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        sections.append(section)
+        db.put(conn, "papers", touch(paper))
+    return paper
+
+
+@app.patch("/api/papers/{identifier}/subjects/{subject_id}/sections/{section_id}")
+def update_section(
+    identifier: str, subject_id: str, section_id: str, body: SectionName
+):
+    with db.connect(write=True) as conn:
+        paper = svc.require(conn, "papers", identifier)
+        subject = find_subject(paper, subject_id)
+        section = find_section(subject, section_id)
+        if section["name"] != body.name:
+            try:
+                rename_section(subject["sections"], section, body.name)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            for question in subject["questions"]:
+                if question.get("section_id") == section_id:
+                    question["section"] = section["name"]
+            db.put(conn, "papers", touch(paper))
+    return paper
+
+
+@app.delete("/api/papers/{identifier}/subjects/{subject_id}/sections/{section_id}")
+def remove_section(
+    identifier: str, subject_id: str, section_id: str, body: SectionRemoval
+):
+    with db.connect(write=True) as conn:
+        paper = svc.require(conn, "papers", identifier)
+        subject = find_subject(paper, subject_id)
+        section = find_section(subject, section_id)
+        target = None
+        if body.target_section_id is not None:
+            target = next(
+                (s for s in subject["sections"] if s["id"] == body.target_section_id),
+                None,
+            )
+            if target is None or target["id"] == section_id:
+                raise HTTPException(422, "请选择当前科目中保留的其他板块")
+        affected = delete_section(subject, section, target)
+        db.put(conn, "papers", touch(paper))
+    return {"paper": paper, "affected": affected}
 
 
 @app.delete("/api/papers/{identifier}/subjects/{subject_id}/questions/{question_id}")

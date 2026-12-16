@@ -12,6 +12,7 @@ import {
   FileText,
   Flag,
   ImagePlus,
+  ListTree,
   Plus,
   Save,
   Settings2,
@@ -33,6 +34,7 @@ import {
 } from "./api";
 import { Empty, Loading, Modal, Notice } from "./components";
 import QuestionPreview from "./QuestionPreview";
+import SectionManager, { sectionOption } from "./SectionManager";
 import { type Notify } from "./Pages";
 
 export default function Editor({
@@ -68,6 +70,7 @@ export default function Editor({
   const [preview, setPreview] = useState(false);
   const [viewMode, setViewMode] = useState<"preview" | "source">("preview");
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [sectionManager, setSectionManager] = useState(false);
   const canvas = useRef<HTMLDivElement>(null);
   const pointer = useRef<number[] | null>(null);
   const answerFile = useRef<HTMLInputElement>(null);
@@ -76,6 +79,7 @@ export default function Editor({
   const selectedSection = sections.find(
     (section) => section.id === draft?.section_id,
   );
+  const selectedSource = selectedSection?.source;
   const pageMeta = document?.pages[page - 1];
   function select(q: Question) {
     setDraft(structuredClone(q));
@@ -442,6 +446,19 @@ export default function Editor({
       setBusy(false);
     }
   }
+  function applySections(updated: Paper) {
+    setPaper(updated);
+    const questions = updated.subjects.find(
+      (s) => s.id === subjectId,
+    )?.questions;
+    setDraft((current) => {
+      const saved = questions?.find((q) => q.id === current?.id);
+      return current && saved
+        ? { ...current, section_id: saved.section_id, section: saved.section }
+        : current;
+    });
+    refresh();
+  }
   if (error) return <Empty title="试卷读取失败" description={error} />;
   if (!paper || !subject) return <Loading />;
   const qs = subject.questions.filter(
@@ -526,6 +543,16 @@ export default function Editor({
         <button className="text-button" onClick={() => setAnswerModal(true)}>
           批量录入答案
           <ChevronRight size={14} />
+        </button>
+        <button
+          className="button small"
+          disabled={busy}
+          onClick={async () => {
+            if (!dirty || (await save())) setSectionManager(true);
+          }}
+        >
+          <ListTree size={16} />
+          板块管理
         </button>
       </div>
       <div className="editor-layout">
@@ -850,28 +877,25 @@ export default function Editor({
                         });
                       }}
                     >
-                      <option value="" disabled>
-                        {sections.length
-                          ? "请选择 PDF 中的板块"
-                          : "PDF 未识别到板块"}
+                      <option value="">
+                        {sections.length ? "暂不归类" : "暂无板块，可手动新增"}
                       </option>
                       {sections.map((section) => (
                         <option key={section.id} value={section.id}>
-                          {"　".repeat(Math.max(0, section.level - 1))}
-                          {section.label} · 第 {section.source.page} 页
+                          {sectionOption(section)}
                         </option>
                       ))}
                     </select>
-                    {selectedSection && (
+                    {selectedSource && document && (
                       <button
                         type="button"
                         className="text-button section-source-link"
                         onClick={() => {
-                          setPage(selectedSection.source.page);
+                          setPage(selectedSource.page);
                           setViewMode("source");
                         }}
                       >
-                        查看板块原文 · 第 {selectedSection.source.page} 页
+                        查看板块原文 · 第 {selectedSource.page} 页
                       </button>
                     )}
                   </label>
@@ -1109,6 +1133,15 @@ export default function Editor({
           <p key={i}>{d}</p>
         ))}
       </details>
+      {sectionManager && (
+        <SectionManager
+          paperId={paper.id}
+          subject={subject}
+          onUpdate={applySections}
+          onClose={() => setSectionManager(false)}
+          notify={notify}
+        />
+      )}
       {answerModal && (
         <Modal title="批量录入参考答案" onClose={() => setAnswerModal(false)}>
           <p className="muted">

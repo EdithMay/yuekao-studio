@@ -45,12 +45,12 @@ def validate_paper(paper):
         for q in subject["questions"]:
             if paper.get("section_schema_version", 0) >= 2:
                 selected = sections.get(q.get("section_id"))
-                if q.get("section") and (
-                    not selected or selected["name"] != q["section"]
+                if (q.get("section_id") or q.get("section")) and (
+                    not selected or selected["name"] != q.get("section")
                 ):
-                    errors.append(f"第 {q['number']} 题的板块不属于当前 PDF")
+                    errors.append(f"第 {q['number']} 题的板块不属于当前科目")
                 elif not selected:
-                    warnings.append(f"第 {q['number']} 题未识别到 PDF 板块，暂不归类")
+                    warnings.append(f"第 {q['number']} 题尚未归属板块")
             if q["id"] in seen_ids:
                 errors.append("题目 ID 重复")
             seen_ids.add(q["id"])

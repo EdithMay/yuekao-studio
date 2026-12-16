@@ -1,15 +1,12 @@
 # 使用 Git 上传粤考 Studio 到 GitHub
 
-本指南针对 EdithMay 账号和当前项目目录编写。本文档没有创建远程仓库或执行上传。
+项目仓库是 [EdithMay/yuekao-studio](https://github.com/EdithMay/yuekao-studio)，主分支为 `main`。本文后半部分的仓库创建与初始化步骤供首次发布到其他仓库时参考。
 
-## 当前环境
+## 更新现有仓库
 
-2026-12-11 已确认：
+提交前用 `git status --short` 检查文件范围，再用 `git fetch origin` 核对远程分支是否有新改动。将远程改动合并到本地并解决冲突后，提交本次源码变更，运行 `git push origin main`。
 
-- Git 已安装：`git version 2.54.0.windows.1`。
-- 当前文件夹尚未初始化为 Git 仓库，未设置远程地址。
-- 本机已有 Git 提交身份，已配置 Git Credential Manager。
-- `git ls-remote https://github.com/git/git.git HEAD` 成功返回提交 ID，Git 的 HTTPS 访问可用。
+发行 Windows 版本时，将标签指向对应源码提交，在 [Releases](https://github.com/EdithMay/yuekao-studio/releases) 附上生成的 `setup.exe`、便携 ZIP 和 `SHA256SUMS.txt`。构建方法见 [Windows 桌面版说明](Windows桌面版.md)。
 
 公共仓库可读取不代表已取得你的仓库写入权限，首次推送仍需登录或使用已有凭据。
 
@@ -22,7 +19,7 @@
 - Public / Private 按你的发布意图选择。
 - **不要勾选创建 README、.gitignore 或添加其他 License**，这些文件本地已经有。
 
-创建后复制仓库 HTTPS 地址。以下用 `https://github.com/EdithMay/yuekao-studio.git` 举例；这不表示仓库已经创建。
+创建后复制仓库 HTTPS 地址。以下以本项目的 `https://github.com/EdithMay/yuekao-studio.git` 为例。
 
 ## 2. 初始化本地 Git
 

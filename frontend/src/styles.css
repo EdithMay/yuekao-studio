@@ -1120,6 +1120,40 @@ p {
   padding-top: 20px;
   border-top: 1px solid #eef2f7;
 }
+.section-manager-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.section-manager-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.section-manager-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid #eef2f7;
+}
+.section-manager-name {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.section-manager-name small {
+  color: #657994;
+}
+.section-manager-field {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0;
+}
 .prepare-paper {
   display: flex;
   align-items: center;
@@ -2415,6 +2449,41 @@ p {
   color: #657994;
   line-height: 2.3;
   white-space: pre-wrap;
+  user-select: text;
+}
+.material-image {
+  position: relative;
+  isolation: isolate;
+  margin: 3px 0 15px;
+}
+.material-image > .question-image {
+  width: 100%;
+  margin: 0;
+}
+.material-image.drawing,
+.material-image.drawing > img {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.material-image-highlight {
+  position: absolute;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.annotation-toolbar .image-pen {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 4px 7px;
+  border: 1px solid #d8e5f5;
+  border-radius: 5px;
+}
+.annotation-toolbar .image-pen[aria-pressed="true"] {
+  background: #e7efff;
+  border-color: #91abe0;
+  color: #294d96;
 }
 .ocr-note {
   font-size: calc(14px * var(--ui-font-scale));

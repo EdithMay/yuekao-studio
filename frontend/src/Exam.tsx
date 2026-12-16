@@ -10,7 +10,6 @@ import {
   Clock,
   Flag,
   GraduationCap,
-  Highlighter,
   Home,
   Minus,
   Pause,
@@ -20,208 +19,10 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react";
-import {
-  api,
-  send,
-  go,
-  type Attempt,
-  type Response,
-  type Material,
-  type Annotation,
-  countWords,
-} from "./api";
+import { api, send, go, type Attempt, type Response, countWords } from "./api";
 import { Blocks, Loading, Modal, Notice } from "./components";
 import { type Notify } from "./Pages";
-
-function MaterialReader({
-  materials,
-  annotations,
-  onAnnotation,
-  fontSize,
-  preferredId,
-}: {
-  materials: Material[];
-  annotations: Annotation[];
-  onAnnotation: (a: Annotation[]) => void;
-  fontSize: number;
-  preferredId?: string;
-}) {
-  const [materialId, setMaterialId] = useState(preferredId || materials[0]?.id);
-  const [textView, setTextView] = useState(false);
-  const [zoom, setZoom] = useState(100);
-  const [selectedText, setSelectedText] = useState("");
-  const [color, setColor] = useState("#fff0a6");
-  const current = materials.find((m) => m.id === materialId) || materials[0];
-  const scroller = useRef<HTMLDivElement>(null);
-  const scrolls = useRef<Record<string, number>>({});
-  useEffect(() => {
-    if (preferredId) setMaterialId(preferredId);
-  }, [preferredId]);
-  useEffect(() => {
-    if (current && scroller.current)
-      scroller.current.scrollTop = scrolls.current[current.id] || 0;
-  }, [current?.id]);
-  function mark() {
-    if (selectedText && current) {
-      onAnnotation([
-        ...annotations,
-        { text: selectedText.slice(0, 2000), material_id: current.id, color },
-      ]);
-      setSelectedText("");
-      window.getSelection()?.removeAllRanges();
-    }
-  }
-  if (!current) return null;
-  const marks = annotations.filter((a) => a.material_id === current.id);
-  const renderedText = () => {
-    let pieces: { text: string; color?: string }[] = [{ text: current.text }];
-    for (const m of marks) {
-      pieces = pieces.flatMap((p) => {
-        if (p.color || !m.text) return [p];
-        const parts = p.text.split(m.text);
-        return parts.flatMap((t, i) =>
-          i ? [{ text: m.text, color: m.color }, { text: t }] : [{ text: t }],
-        );
-      });
-    }
-    return pieces.map((p, i) =>
-      p.color ? (
-        <mark key={i} style={{ background: p.color }}>
-          {p.text}
-        </mark>
-      ) : (
-        <span key={i}>{p.text}</span>
-      ),
-    );
-  };
-  return (
-    <div className="material-reader">
-      <div className="material-toolbar">
-        <strong>给定材料</strong>
-        <div className="material-view-toggle">
-          <button
-            className={!textView ? "active" : ""}
-            onClick={() => setTextView(false)}
-          >
-            原文
-          </button>
-          <button
-            className={textView ? "active" : ""}
-            onClick={() => setTextView(true)}
-          >
-            文字与标注
-          </button>
-        </div>
-        <div className="zoom-control">
-          <button
-            aria-label="缩小材料"
-            onClick={() => setZoom((z) => Math.max(60, z - 10))}
-          >
-            <Minus size={14} />
-          </button>
-          <span>{zoom}%</span>
-          <button
-            aria-label="放大材料"
-            onClick={() => setZoom((z) => Math.min(180, z + 10))}
-          >
-            <Plus size={14} />
-          </button>
-        </div>
-      </div>
-      {materials.length > 1 && (
-        <div className="material-tabs">
-          {materials.map((m) => (
-            <button
-              className={m.id === current.id ? "active" : ""}
-              key={m.id}
-              onClick={() => {
-                setMaterialId(m.id);
-                setSelectedText("");
-              }}
-            >
-              {m.title.replace("资料分析 · ", "")}
-            </button>
-          ))}
-        </div>
-      )}
-      <div
-        className="material-scroll"
-        ref={scroller}
-        onScroll={(e) => {
-          scrolls.current[current.id] = e.currentTarget.scrollTop;
-        }}
-        onMouseUp={() => {
-          const selection = window.getSelection();
-          if (
-            selection?.anchorNode &&
-            scroller.current?.contains(selection.anchorNode)
-          )
-            setSelectedText(selection.toString().trim());
-        }}
-      >
-        <h3>{current.title}</h3>
-        {textView ? (
-          <div
-            className="text-block material-text"
-            style={{
-              fontSize: `calc(${(fontSize * zoom) / 100}px * var(--ui-font-scale))`,
-            }}
-          >
-            {renderedText()}
-          </div>
-        ) : (
-          <div style={{ width: `${zoom}%`, minWidth: "100%" }}>
-            <Blocks blocks={current.blocks} fontSize={fontSize} />
-          </div>
-        )}
-        {textView && (
-          <p className="ocr-note">
-            辅助文字可能有 OCR 误差，数字、公式与图形请以原文为准。
-          </p>
-        )}
-      </div>
-      {textView && (
-        <div className="annotation-toolbar">
-          <Highlighter size={16} />
-          <span>
-            {selectedText
-              ? `已选 ${countWords(selectedText)} 字`
-              : "选中材料文字，可添加标注"}
-          </span>
-          <div className="highlight-colors">
-            {["#fff0a6", "#cdebd8", "#d5e5ff"].map((c) => (
-              <button
-                key={c}
-                aria-label={"高亮颜色 " + c}
-                style={{ background: c }}
-                className={color === c ? "selected" : ""}
-                onClick={() => setColor(c)}
-              />
-            ))}
-          </div>
-          <button
-            className="text-button"
-            disabled={!selectedText || annotations.length >= 200}
-            onClick={mark}
-          >
-            标注
-          </button>
-          <button
-            className="text-button"
-            disabled={!marks.length}
-            onClick={() =>
-              onAnnotation(
-                annotations.filter((a) => a.material_id !== current.id),
-              )
-            }
-          >
-            清除此材料
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
+import MaterialReader from "./MaterialReader";
 
 export default function Exam({
   identifier,
@@ -320,12 +121,16 @@ export default function Exam({
       const frozen = values.map((x) => JSON.stringify(x));
       const a = aRef.current!;
       try {
+        const body = JSON.stringify({
+          revision: a.revision,
+          responses: values,
+        });
         const result = await api<{ revision: number }>(
           "/attempts/" + identifier + "/responses",
           {
             method: "PUT",
-            body: JSON.stringify({ revision: a.revision, responses: values }),
-            keepalive: true,
+            body,
+            keepalive: new TextEncoder().encode(body).byteLength <= 64 * 1024,
           },
         );
         aRef.current = { ...aRef.current!, revision: result.revision };

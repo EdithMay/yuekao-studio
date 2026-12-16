@@ -213,6 +213,111 @@ def test_api_rejects_foreign_categories_and_keeps_empty_classification(
         assert result.json()["section"] == "" and result.json()["section_id"] is None
 
 
+def test_manage_sections_moves_questions_atomically_and_preserves_snapshots(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(db, "DATA", tmp_path)
+    source = document(
+        [
+            ("第一部分自动识别", 40, 60),
+            ("一、原有子板块", 40, 180),
+            ("（一）原有三级板块", 40, 280),
+        ]
+    )
+    with TestClient(app) as client:
+        paper = client.post("/api/papers", json={"title": "板块校对"}).json()
+        subject = paper["subjects"][0]
+        with db.connect(write=True) as conn:
+            source.update(hash="manage-sections", filename="test.pdf", page_count=1)
+            conn.execute(
+                "INSERT INTO documents VALUES(?,?,?)",
+                (source["id"], source["hash"], json.dumps(source)),
+            )
+            paper["document_id"] = source["id"]
+            apply_pdf_sections(paper, source)
+            db.put(conn, "papers", paper)
+        parent, child, grandchild = subject["sections"]
+        root = f"/api/papers/{paper['id']}"
+        endpoint = f"{root}/subjects/{subject['id']}"
+        q1 = {
+            "number": 1,
+            "kind": "choice",
+            "blocks": [
+                {"type": "text", "text": "题干", "page": 1, "bbox": [40, 310, 260, 340]}
+            ],
+            "answer": "C",
+            "section_id": parent["id"],
+        }
+        assert client.put(f"{endpoint}/questions/q1", json=q1).status_code == 200
+        assert client.post(f"{root}/publish", json={}).status_code == 200
+        attempt = client.post("/api/attempts", json={"paper_id": paper["id"]}).json()
+
+        created = client.post(f"{endpoint}/sections", json={"name": "  手动补录  "})
+        assert created.status_code == 201
+        target = created.json()["subjects"][0]["sections"][-1]
+        assert target["name"] == "手动补录" and target["source"] is None
+        assert (
+            client.post(f"{endpoint}/sections", json={"name": "手动补录"}).status_code
+            == 422
+        )
+
+        parent_path = f"{endpoint}/sections/{parent['id']}"
+        renamed = client.patch(parent_path, json={"name": "原文校正"}).json()
+        saved_subject = renamed["subjects"][0]
+        assert saved_subject["sections"][0]["source"] == parent["source"]
+        assert saved_subject["questions"][0]["section"] == "原文校正"
+        for invalid in (
+            {},
+            {"target_section_id": "another_subject"},
+            {"target_section_id": parent["id"]},
+        ):
+            assert (
+                client.request("DELETE", parent_path, json=invalid).status_code == 422
+            )
+        assert client.get(root).json() == renamed
+
+        deleted = client.request(
+            "DELETE", parent_path, json={"target_section_id": target["id"]}
+        ).json()
+        assert deleted["affected"] == 1 and deleted["paper"]["status"] == "draft"
+        saved_subject = deleted["paper"]["subjects"][0]
+        moved = saved_subject["questions"][0]
+        assert (moved["section_id"], moved["section"], moved["answer"]) == (
+            target["id"],
+            "手动补录",
+            "C",
+        )
+        first, second, _ = saved_subject["sections"]
+        assert (first["id"], first["parent_id"], first["level"]) == (
+            child["id"],
+            None,
+            1,
+        )
+        assert (second["id"], second["parent_id"], second["level"]) == (
+            grandchild["id"],
+            child["id"],
+            2,
+        )
+        assert (
+            client.get(f"/api/attempts/{attempt['id']}").json()["snapshot"]
+            == attempt["snapshot"]
+        )
+
+        removed_target = client.request(
+            "DELETE",
+            f"{endpoint}/sections/{target['id']}",
+            json={"target_section_id": None},
+        ).json()
+        unassigned = removed_target["paper"]["subjects"][0]["questions"][0]
+        assert unassigned["section_id"] is None and unassigned["section"] == ""
+        resaved = client.put(f"{endpoint}/questions/q1", json=unassigned).json()
+        assert resaved["section_id"] is None
+        # Automatic assignment still works for questions without an explicit selection.
+        q1.pop("section_id")
+        inferred = client.put(f"{endpoint}/questions/q1", json=q1).json()
+        assert inferred["section_id"] == grandchild["id"]
+
+
 def test_supplied_papers_use_their_own_distinct_pdf_structures():
     path = db.ROOT / "data/exam.sqlite3"
     if not path.exists():

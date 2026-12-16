@@ -158,7 +158,9 @@ def section_at(position, sections):
         return None
     result, latest = None, None
     for section in sections:
-        for source in section.get("occurrences", [section["source"]]):
+        for source in section.get("occurrences") or [section.get("source")]:
+            if source is None:
+                continue
             start = _position(source)
             if start <= position and (latest is None or start > latest):
                 result, latest = section, start
@@ -232,19 +234,58 @@ def resolve_question_section(question, subject, document=None):
             (s for s in sections if s["id"] == question["section_id"]), None
         )
         if selected is None:
-            raise ValueError(
-                "请选择当前科目 PDF 实际提取的板块，不能使用其他试卷或预设类别"
-            )
+            raise ValueError("请选择当前科目的板块")
     elif question.get("section"):
         matches = [s for s in sections if s["name"] == question["section"]]
         if len(matches) != 1:
-            raise ValueError("所属板块必须来自当前科目 PDF；同名标题请通过下拉列表选择")
+            raise ValueError("请选择当前科目的板块；同名标题请通过下拉列表选择")
         selected = matches[0]
-    elif document:
+    elif document and "section_id" not in question:
         selected = section_at(question_position(question, document), sections)
     question["section_id"] = selected["id"] if selected else None
     question["section"] = selected["name"] if selected else ""
     return question
+
+
+def rename_section(sections, section, name):
+    if any(
+        other["id"] != section["id"]
+        and other.get("parent_id") == section.get("parent_id")
+        and other["name"] == name
+        for other in sections
+    ):
+        raise ValueError("同一层级下已有同名板块")
+    old_name = section["name"]
+    label = section["label"]
+    prefix = label[: -len(old_name)] if old_name and label.endswith(old_name) else ""
+    section.update(name=name, label=prefix + name)
+
+
+def delete_section(subject, section, target):
+    """Move questions and preserve the deleted section's subtree in the same subject."""
+    section_id = section["id"]
+    affected = 0
+    for question in subject["questions"]:
+        if question.get("section_id") == section_id:
+            question["section_id"] = target["id"] if target is not None else None
+            question["section"] = target["name"] if target is not None else ""
+            affected += 1
+
+    sections = subject["sections"]
+    parent_id = section.get("parent_id")
+    parent_level = next((s["level"] for s in sections if s["id"] == parent_id), 0)
+    children = {}
+    for item in sections:
+        children.setdefault(item.get("parent_id"), []).append(item)
+    for child in children.get(section_id, []):
+        child["parent_id"] = parent_id
+    stack = [(child, parent_level + 1) for child in children.get(section_id, [])]
+    while stack:
+        child, level = stack.pop()
+        child["level"] = level
+        stack.extend((item, level + 1) for item in children.get(child["id"], []))
+    subject["sections"] = [item for item in sections if item["id"] != section_id]
+    return affected
 
 
 def migrate_existing_sections():

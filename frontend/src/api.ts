@@ -54,7 +54,12 @@ export type PaperSection = {
   label: string;
   level: number;
   parent_id: string | null;
-  source: { document_id: string; page: number; bbox: number[]; text: string };
+  source: {
+    document_id: string;
+    page: number;
+    bbox: number[];
+    text: string;
+  } | null;
 };
 export type Paper = {
   id: string;
@@ -80,7 +85,17 @@ export type PaperSummary = Omit<Paper, "subjects"> & {
   reviewed_count: number;
   answer_count: number;
 };
-export type Annotation = { text: string; material_id: string; color: string };
+type AnnotationBase = { material_id: string; color: string };
+export type ImageAnnotation = AnnotationBase & {
+  type: "image";
+  block_index: number;
+  // Left, top, width, height, in ten-thousandths of the image dimensions.
+  rect: [number, number, number, number];
+};
+export type Annotation =
+  | (AnnotationBase & { type?: undefined; text: string })
+  | (AnnotationBase & { type: "text"; start: number; end: number })
+  | ImageAnnotation;
 export type Response = {
   answer: string;
   flagged: boolean;

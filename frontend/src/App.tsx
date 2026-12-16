@@ -237,7 +237,7 @@ export default function App() {
           </a>
           <div className="sidebar-footer">
             <span>
-              粤考 Studio <small>v0.1</small>
+              粤考 Studio <small>v0.1.2</small>
             </span>
             <button
               className="icon-button"

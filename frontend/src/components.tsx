@@ -1,7 +1,7 @@
 // Copyright (c) 2026 EdithMay. All rights reserved.
 // Project ownership notice: see COPYRIGHT.md at the repository root.
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import {
   X,
   ChevronRight,
@@ -17,9 +17,11 @@ import "katex/dist/katex.min.css";
 export function Blocks({
   blocks,
   fontSize = 18,
+  renderImage,
 }: {
   blocks: Block[];
   fontSize?: number;
+  renderImage?: (block: Block, index: number, preview: () => void) => ReactNode;
 }) {
   const [zoom, setZoom] = useState<string | null>(null);
   return (
@@ -29,17 +31,23 @@ export function Blocks({
     >
       {blocks.map((b, i) =>
         b.type === "image" ? (
-          <img
-            key={i}
-            className="question-image"
-            style={{
-              width: `${(fontSize / 18) * 100}%`,
-              maxWidth: fontSize > 18 ? "none" : "100%",
-            }}
-            src={assetUrl(b)}
-            alt={`原文内容，第 ${b.page ?? ""} 页，第 ${i + 1} 块（点击放大）`}
-            onClick={() => setZoom(assetUrl(b))}
-          />
+          renderImage ? (
+            <Fragment key={i}>
+              {renderImage(b, i, () => setZoom(assetUrl(b)))}
+            </Fragment>
+          ) : (
+            <img
+              key={i}
+              className="question-image"
+              style={{
+                width: `${(fontSize / 18) * 100}%`,
+                maxWidth: fontSize > 18 ? "none" : "100%",
+              }}
+              src={assetUrl(b)}
+              alt={`原文内容，第 ${b.page ?? ""} 页，第 ${i + 1} 块（点击放大）`}
+              onClick={() => setZoom(assetUrl(b))}
+            />
+          )
         ) : b.type === "formula" ? (
           <span
             key={i}
